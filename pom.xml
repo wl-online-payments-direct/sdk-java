@@ -5,7 +5,7 @@
 
     <groupId>com.worldline-solutions</groupId>
     <artifactId>onlinepayments-sdk-java</artifactId>
-    <version>11.1.0</version>
+    <version>11.1.1</version>
     <packaging>jar</packaging>
 
     <name>onlinepayments-sdk-java</name>
@@ -52,7 +52,7 @@
         <version.httpmime>4.5.14</version.httpmime>
         <!-- The following are transitive dependencies fom httpclient, override with newer versions -->
         <version.commons-logging>1.3.5</version.commons-logging>
-        <version.commons-codec>1.19.0</version.commons-codec>
+        <version.commons-codec>1.23.0</version.commons-codec>
     </properties>
 
     <build>
