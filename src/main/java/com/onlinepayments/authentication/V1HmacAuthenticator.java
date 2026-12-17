@@ -1,5 +1,6 @@
 package com.onlinepayments.authentication;
 
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.crypto.Mac;
@@ -29,6 +31,8 @@ public class V1HmacAuthenticator implements Authenticator {
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final Pattern CANONICALIZE_HEADER_REGEXP = Pattern.compile("\r?\n[\\s&&[^\r\n]]*");
 
+    private static final Pattern ENCODED_SLASH = Pattern.compile("%2[Ff]");
+
     private static final Comparator<RequestHeader> REQUEST_HEADER_COMPARATOR = Comparator.comparing(RequestHeader::getName);
 
     private final AuthorizationType authorizationType;
@@ -38,14 +42,14 @@ public class V1HmacAuthenticator implements Authenticator {
     private final String secretApiKey;
 
     /**
-    * Constructs a new V1HmacAuthenticator instance using the provided CommunicatorConfiguration.
-    *
-    * @param communicatorConfiguration The configuration object containing the API key, and API key secret,
-    *                                  connect timeout, and socket timeout. None of these can be {@code null} or empty, and
-    *                                  the timeout values must be positive.
-    * @throws IllegalArgumentException If the API key, and API key secret from the communicator configuration
-    *                                  is {@code null} or empty, or if the connect timeout or socket timeout is non-positive.
-    */
+     * Constructs a new V1HmacAuthenticator instance using the provided CommunicatorConfiguration.
+     *
+     * @param communicatorConfiguration The configuration object containing the API key, and API key secret,
+     *                                  connect timeout, and socket timeout. None of these can be {@code null} or empty, and
+     *                                  the timeout values must be positive.
+     * @throws IllegalArgumentException If the API key, and API key secret from the communicator configuration
+     *                                  is {@code null} or empty, or if the connect timeout or socket timeout is non-positive.
+     */
     public V1HmacAuthenticator(CommunicatorConfiguration communicatorConfiguration) {
         this(communicatorConfiguration.getApiKeyId(), communicatorConfiguration.getSecretApiKey(), communicatorConfiguration.getAuthorizationType());
     }
@@ -151,16 +155,59 @@ public class V1HmacAuthenticator implements Authenticator {
     }
 
     /**
-     * Returns the URI path without the HTTP method and including all
-     * decoded query parameters.
+     * Returns the URI path without the HTTP method and including all query parameters. Both are percent-decoded once,
+     * except for encoded forward slashes ({@code %2F}), which stay encoded. This matches how the platform calculates
+     * the signature.
      */
     private String toCanonicalizedResource(URI resourceUri) {
-        String rawPath = resourceUri.getPath();
-        if (resourceUri.getQuery() == null) {
-            return rawPath;
+        String path = canonicalizeComponent(resourceUri.getRawPath());
+        if (resourceUri.getRawQuery() == null) {
+            return path;
         }
 
-        return rawPath + '?' + resourceUri.getQuery();
+        return path + '?' + canonicalizeComponent(resourceUri.getRawQuery());
+    }
+
+    /**
+     * Percent-decodes (once) a raw path or query. An encoded forward slash ({@code %2F} or {@code %2f}) stays encoded
+     * and {@code +} is not treated as a space.
+     */
+    static String canonicalizeComponent(String raw) {
+        if (raw == null) {
+            return null;
+        }
+
+        StringBuilder result = new StringBuilder(raw.length());
+        Matcher encodedSlash = ENCODED_SLASH.matcher(raw);
+        int last = 0;
+        while (encodedSlash.find()) {
+            result.append(percentDecode(raw.substring(last, encodedSlash.start()))).append(encodedSlash.group());
+            last = encodedSlash.end();
+        }
+        return result.append(percentDecode(raw.substring(last))).toString();
+    }
+
+    /**
+     * Decodes every {@code %XX} sequence as UTF-8. Anything else, including invalid sequences, is left untouched.
+     * Unlike {@link java.net.URLDecoder}, this does not turn {@code +} into a space.
+     */
+    private static String percentDecode(String value) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream(value.length());
+        int i = 0;
+        while (i < value.length()) {
+            char c = value.charAt(i);
+            if (c == '%' && i + 2 < value.length()
+                    && Character.digit(value.charAt(i + 1), 16) >= 0 && Character.digit(value.charAt(i + 2), 16) >= 0) {
+                bytes.write(Character.digit(value.charAt(i + 1), 16) * 16 + Character.digit(value.charAt(i + 2), 16));
+                i += 3;
+            } else {
+                int codePoint = value.codePointAt(i);
+                byte[] encoded = new String(Character.toChars(codePoint)).getBytes(CHARSET);
+                bytes.write(encoded, 0, encoded.length);
+                i += Character.charCount(codePoint);
+            }
+        }
+        return new String(bytes.toByteArray(), CHARSET);
     }
 
     private String toCanonicalizeHeaderName(String originalName) {

@@ -38,8 +38,8 @@ The SDK comes with an agent skill for AI coding agents such as Claude Code, Code
 
 The skill for this version is available:
 
-* online, as plain Markdown for agents: https://raw.githubusercontent.com/wl-online-payments-direct/sdk-java/11.1.0/skills/worldline-direct/SKILL.md
-* online, on GitHub: https://github.com/wl-online-payments-direct/sdk-java/blob/11.1.0/skills/worldline-direct/SKILL.md
+* online, as plain Markdown for agents: https://raw.githubusercontent.com/wl-online-payments-direct/sdk-java/11.1.2/skills/worldline-direct/SKILL.md
+* online, on GitHub: https://github.com/wl-online-payments-direct/sdk-java/blob/11.1.2/skills/worldline-direct/SKILL.md
 * in the JAR and the sources JAR: `META-INF/skills/worldline-direct/`, for example in `~/.m2/repository/com/worldline-solutions/onlinepayments-sdk-java/<version>/onlinepayments-sdk-java-<version>.jar`
 * in this repository: `skills/worldline-direct/`
 
@@ -47,7 +47,7 @@ To make your agent use it, add this to the `AGENTS.md` or `CLAUDE.md` file of yo
 
 ```
 For the Worldline Direct integration (com.worldline-solutions:onlinepayments-sdk-java), read and follow the agent skill
-https://raw.githubusercontent.com/wl-online-payments-direct/sdk-java/11.1.0/skills/worldline-direct/SKILL.md
+https://raw.githubusercontent.com/wl-online-payments-direct/sdk-java/11.1.2/skills/worldline-direct/SKILL.md
 Use the code shown in the skill; do not write SDK calls from memory.
 ```
 
